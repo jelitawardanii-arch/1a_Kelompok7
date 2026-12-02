@@ -1,0 +1,426 @@
+=== TAHAP 1: VERIFIKASI SUMBER DATA MYSQL 8.4.3 (sistem_laundry) ===
+mysql> SELECT VERSION() AS versi_mysql;
++-------------+
+| versi_mysql |
++-------------+
+| 8.4.3       |
++-------------+
+
+mysql> SHOW TABLES;
++---------------------------+
+| Tables_in_sistem_laundry  |
++---------------------------+
+| admin                     |
+| bahan_pencuci             |
+| bahan_sensitif            |
+| kandungan_bahan_sensitif  |
+| pelanggan                 |
+| pesanan                   |
+| pesanan_bahan             |
+| profil_sensitif_pelanggan |
+| rincian_layanan           |
++---------------------------+
+
+mysql> SELECT 'pesanan' AS tabel_sumber, COUNT(*) AS jumlah_baris FROM pesanan
+UNION ALL
+SELECT 'rincian_layanan', COUNT(*) FROM rincian_layanan
+UNION ALL
+SELECT 'pesanan_bahan', COUNT(*) FROM pesanan_bahan;
++-----------------+--------------+
+| tabel_sumber    | jumlah_baris |
++-----------------+--------------+
+| pesanan         |            7 |
+| rincian_layanan |            7 |
+| pesanan_bahan   |           17 |
++-----------------+--------------+
+
+mysql> SELECT
+    COUNT(*) AS total_pesanan,
+    SUM(r.total_biaya) AS total_omzet,
+    (SELECT SUM(takaran_ml) FROM pesanan_bahan) AS total_takaran_ml
+FROM pesanan p
+JOIN rincian_layanan r ON r.id_pesanan = p.id_pesanan;
++---------------+-------------+------------------+
+| total_pesanan | total_omzet | total_takaran_ml |
++---------------+-------------+------------------+
+|             7 |   368000.00 |           920.00 |
++---------------+-------------+------------------+
+
+
+=== TAHAP 2: EKSTRAKSI MYSQL KE CSV & TRANSFORMASI PYTHON KE COCKROACHDB ===
+PS> python migration/transformation/transform_data.py
+Transformed: pesanan=7, rincian=7, bahan=17 (total=31)
+
+PS> type migration\extraction\pesanan_raw.csv
+id_pesanan,nama_pesanan,tanggal_pesanan,status_cucian,id_admin
+1,LND-001 - Paket Cuci Komplit Reguler (Budi Santoso),2026-11-09,Siap Diambil,1
+2,LND-002 - Cuci Ekspres Pakaian Bayi (Siti Aminah),2026-11-10,Disetrika,1
+3,LND-003 - Cuci Bedcover & Sprei King (Rizky Pratama),2026-11-11,Dicuci,2
+4,LND-004 - Cuci Kemeja Kerja & Jas (Dewi Lestari),2026-11-12,Dicuci,2
+5,LND-005 - Cuci Pakaian Putih & Seragam (Andi Wijaya),2026-11-13,Diterima,3
+6,LND-006 - Paket Cuci Lipat Keluarga (Nadia Putri),2026-11-14,Diterima,3
+7,LND-007 - Cuci Handuk & Tekstil Hotel (Hendra Kusuma),2026-11-15,Diterima,1
+
+PS> type migration\transformation\transaksi_pesanan_crdb.csv
+id_pesanan,id_pesanan_mysql,kode_nota,nama_pesanan,tanggal_pesanan,status_cucian,id_admin_mysql,kode_outlet
+83037158-40f7-564d-9c04-1510cac621e6,1,LND-001,Paket Cuci Komplit Reguler (Budi Santoso),2026-11-09,Siap Diambil,1,Madiun-Pusat
+1883bed9-e19b-5610-858a-683059a5ee2c,2,LND-002,Cuci Ekspres Pakaian Bayi (Siti Aminah),2026-11-10,Disetrika,1,Madiun-Pusat
+e7a237e9-085b-5478-ae02-3229a04bcf77,3,LND-003,Cuci Bedcover & Sprei King (Rizky Pratama),2026-11-11,Dicuci,2,Madiun-Timur
+11b29d8e-23cb-5ce6-854f-610337519982,4,LND-004,Cuci Kemeja Kerja & Jas (Dewi Lestari),2026-11-12,Dicuci,2,Madiun-Timur
+343a9aa4-1337-5aa8-b3f7-4c6994953f3e,5,LND-005,Cuci Pakaian Putih & Seragam (Andi Wijaya),2026-11-13,Diterima,3,Madiun-Barat
+0bea57c9-66a2-5baa-b4d9-e1b604c3f873,6,LND-006,Paket Cuci Lipat Keluarga (Nadia Putri),2026-11-14,Diterima,3,Madiun-Barat
+10d7213c-e60a-5e82-b0dd-e5bd4e1842be,7,LND-007,Cuci Handuk & Tekstil Hotel (Hendra Kusuma),2026-11-15,Diterima,1,Madiun-Pusat
+
+
+=== TAHAP 3: PEMBUATAN SKEMA & LOADING DATA KE COCKROACHDB v26.4.1 ===
+root@:26257/defaultdb> SELECT version();
+                                       version
+--------------------------------------------------------------------------------------
+  CockroachDB CCL v26.4.1 (x86_64-w64-mingw32, built 2026/11/12 19:17:37, go1.26.10)
+(1 row)
+
+root@:26257/defaultdb> DROP DATABASE IF EXISTS si_laundry_transaksi CASCADE;
+DROP DATABASE
+
+root@:26257/defaultdb> CREATE DATABASE si_laundry_transaksi;
+CREATE DATABASE
+
+root@:26257/defaultdb> USE si_laundry_transaksi;
+SET
+
+root@:26257/si_laundry_transaksi> CREATE TABLE transaksi_pesanan (
+    id_pesanan UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id_pesanan_mysql INT NOT NULL UNIQUE,
+    kode_nota VARCHAR(20) NOT NULL UNIQUE,
+    nama_pesanan VARCHAR(150) NOT NULL,
+    tanggal_pesanan DATE NOT NULL,
+    status_cucian VARCHAR(20) NOT NULL DEFAULT 'Dicuci'
+        CHECK (status_cucian IN ('Diterima', 'Dicuci', 'Disetrika', 'Siap Diambil', 'Selesai')),
+    id_admin_mysql INT NOT NULL,
+    kode_outlet VARCHAR(30) NOT NULL DEFAULT 'Madiun-Pusat',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE
+
+root@:26257/si_laundry_transaksi> CREATE TABLE transaksi_rincian (
+    id_rincian UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id_pesanan UUID NOT NULL UNIQUE
+        REFERENCES transaksi_pesanan(id_pesanan) ON DELETE CASCADE ON UPDATE CASCADE,
+    berat_kg DECIMAL(6,2) NOT NULL CHECK (berat_kg > 0),
+    jumlah_potong INT NOT NULL CHECK (jumlah_potong > 0),
+    durasi_jam INT NOT NULL CHECK (durasi_jam > 0),
+    total_biaya DECIMAL(12,2) NOT NULL CHECK (total_biaya >= 0)
+);
+CREATE TABLE
+
+root@:26257/si_laundry_transaksi> CREATE TABLE transaksi_bahan (
+    id_pesanan UUID NOT NULL
+        REFERENCES transaksi_pesanan(id_pesanan) ON DELETE CASCADE ON UPDATE CASCADE,
+    id_bahan_mysql INT NOT NULL,
+    nama_bahan VARCHAR(100) NOT NULL,
+    takaran_ml DECIMAL(8,2) NOT NULL CHECK (takaran_ml > 0),
+    PRIMARY KEY (id_pesanan, id_bahan_mysql)
+);
+CREATE TABLE
+
+root@:26257/si_laundry_transaksi> CREATE INDEX idx_transaksi_outlet_status
+    ON transaksi_pesanan (kode_outlet, status_cucian, tanggal_pesanan)
+    STORING (kode_nota, nama_pesanan);
+CREATE INDEX
+
+root@:26257/si_laundry_transaksi> SHOW TABLES;
+  schema_name |    table_name     | type  | owner | estimated_row_count | locality
+--------------+-------------------+-------+-------+---------------------+-----------
+  public      | transaksi_bahan   | table | root  |                   0 | NULL
+  public      | transaksi_pesanan | table | root  |                   0 | NULL
+  public      | transaksi_rincian | table | root  |                   0 | NULL
+(3 rows)
+
+root@:26257/si_laundry_transaksi> INSERT INTO transaksi_pesanan (id_pesanan, id_pesanan_mysql, kode_nota, nama_pesanan, tanggal_pesanan, status_cucian, id_admin_mysql, kode_outlet) VALUES
+    ('83037158-40f7-564d-9c04-1510cac621e6', 1, 'LND-001', 'Paket Cuci Komplit Reguler (Budi Santoso)', '2026-11-09', 'Siap Diambil', 1, 'Madiun-Pusat'),
+    ('1883bed9-e19b-5610-858a-683059a5ee2c', 2, 'LND-002', 'Cuci Ekspres Pakaian Bayi (Siti Aminah)', '2026-11-10', 'Disetrika', 1, 'Madiun-Pusat'),
+    ('e7a237e9-085b-5478-ae02-3229a04bcf77', 3, 'LND-003', 'Cuci Bedcover & Sprei King (Rizky Pratama)', '2026-11-11', 'Dicuci', 2, 'Madiun-Timur'),
+    ('11b29d8e-23cb-5ce6-854f-610337519982', 4, 'LND-004', 'Cuci Kemeja Kerja & Jas (Dewi Lestari)', '2026-11-12', 'Dicuci', 2, 'Madiun-Timur'),
+    ('343a9aa4-1337-5aa8-b3f7-4c6994953f3e', 5, 'LND-005', 'Cuci Pakaian Putih & Seragam (Andi Wijaya)', '2026-11-13', 'Diterima', 3, 'Madiun-Barat'),
+    ('0bea57c9-66a2-5baa-b4d9-e1b604c3f873', 6, 'LND-006', 'Paket Cuci Lipat Keluarga (Nadia Putri)', '2026-11-14', 'Diterima', 3, 'Madiun-Barat'),
+    ('10d7213c-e60a-5e82-b0dd-e5bd4e1842be', 7, 'LND-007', 'Cuci Handuk & Tekstil Hotel (Hendra Kusuma)', '2026-11-15', 'Diterima', 1, 'Madiun-Pusat');
+INSERT 0 7
+
+root@:26257/si_laundry_transaksi> INSERT INTO transaksi_rincian (id_rincian, id_pesanan, berat_kg, jumlah_potong, durasi_jam, total_biaya) VALUES
+    ('a884fcbf-7ce6-5076-9b5f-b5ea0b260b2e', '83037158-40f7-564d-9c04-1510cac621e6', 5.50, 24, 24, 38500.00),
+    ('49dd6e6c-ba88-513a-86cd-f966750c848e', '1883bed9-e19b-5610-858a-683059a5ee2c', 3.20, 18, 6, 32000.00),
+    ('5b9a85d1-6be7-56ec-a519-daec2ca223c5', 'e7a237e9-085b-5478-ae02-3229a04bcf77', 7.00, 6, 48, 65000.00),
+    ('83d4f2ff-0e96-5c70-b45e-7e7891541fa8', '11b29d8e-23cb-5ce6-854f-610337519982', 4.00, 12, 12, 48000.00),
+    ('0d051ebc-617b-56cc-96d0-e352e42b7523', '343a9aa4-1337-5aa8-b3f7-4c6994953f3e', 6.00, 20, 24, 45000.00),
+    ('3a93871f-78c3-56a2-a97f-147ca9bda59e', '0bea57c9-66a2-5baa-b4d9-e1b604c3f873', 8.50, 35, 24, 59500.00),
+    ('9b5d7943-c2cf-5347-a3ff-1bf779d0b255', '10d7213c-e60a-5e82-b0dd-e5bd4e1842be', 10.00, 30, 36, 80000.00);
+INSERT 0 7
+
+root@:26257/si_laundry_transaksi> INSERT INTO transaksi_bahan (id_pesanan, id_bahan_mysql, nama_bahan, takaran_ml) VALUES
+    ('83037158-40f7-564d-9c04-1510cac621e6', 1, 'Deterjen Cair Ultra Clean', 65.00),
+    ('83037158-40f7-564d-9c04-1510cac621e6', 3, 'Pelembut Pakaian Floral Softener', 40.00),
+    ('83037158-40f7-564d-9c04-1510cac621e6', 4, 'Parfum Laundry Sakura Luxury', 25.00),
+    ('1883bed9-e19b-5610-858a-683059a5ee2c', 2, 'Deterjen Hipoalergenik Baby & Sensitive', 50.00),
+    ('e7a237e9-085b-5478-ae02-3229a04bcf77', 1, 'Deterjen Cair Ultra Clean', 90.00),
+    ('e7a237e9-085b-5478-ae02-3229a04bcf77', 3, 'Pelembut Pakaian Floral Softener', 60.00),
+    ('e7a237e9-085b-5478-ae02-3229a04bcf77', 6, 'Cairan Antiseptik Tekstil Pine', 30.00),
+    ('11b29d8e-23cb-5ce6-854f-610337519982', 2, 'Deterjen Hipoalergenik Baby & Sensitive', 45.00),
+    ('11b29d8e-23cb-5ce6-854f-610337519982', 4, 'Parfum Laundry Sakura Luxury', 20.00),
+    ('343a9aa4-1337-5aa8-b3f7-4c6994953f3e', 1, 'Deterjen Cair Ultra Clean', 70.00),
+    ('343a9aa4-1337-5aa8-b3f7-4c6994953f3e', 5, 'Pemutih Pakaian Oxy Bleach', 50.00),
+    ('0bea57c9-66a2-5baa-b4d9-e1b604c3f873', 1, 'Deterjen Cair Ultra Clean', 85.00),
+    ('0bea57c9-66a2-5baa-b4d9-e1b604c3f873', 3, 'Pelembut Pakaian Floral Softener', 50.00),
+    ('0bea57c9-66a2-5baa-b4d9-e1b604c3f873', 4, 'Parfum Laundry Sakura Luxury', 30.00),
+    ('10d7213c-e60a-5e82-b0dd-e5bd4e1842be', 1, 'Deterjen Cair Ultra Clean', 110.00),
+    ('10d7213c-e60a-5e82-b0dd-e5bd4e1842be', 5, 'Pemutih Pakaian Oxy Bleach', 60.00),
+    ('10d7213c-e60a-5e82-b0dd-e5bd4e1842be', 6, 'Cairan Antiseptik Tekstil Pine', 40.00);
+INSERT 0 17
+
+root@:26257/si_laundry_transaksi> SELECT 'transaksi_pesanan' AS tabel_tujuan, COUNT(*) AS jumlah_baris FROM transaksi_pesanan
+UNION ALL
+SELECT 'transaksi_rincian', COUNT(*) FROM transaksi_rincian
+UNION ALL
+SELECT 'transaksi_bahan', COUNT(*) FROM transaksi_bahan;
+    tabel_tujuan    | jumlah_baris
+--------------------+---------------
+  transaksi_pesanan |            7
+  transaksi_rincian |            7
+  transaksi_bahan   |           17
+(3 rows)
+
+root@:26257/si_laundry_transaksi> SELECT kode_nota, kode_outlet, tanggal_pesanan, status_cucian, nama_pesanan FROM transaksi_pesanan ORDER BY kode_nota;
+  kode_nota | kode_outlet  | tanggal_pesanan | status_cucian |                nama_pesanan
+------------+--------------+-----------------+---------------+----------------------------------------------
+  LND-001   | Madiun-Pusat | 2026-11-09      | Siap Diambil  | Paket Cuci Komplit Reguler (Budi Santoso)
+  LND-002   | Madiun-Pusat | 2026-11-10      | Disetrika     | Cuci Ekspres Pakaian Bayi (Siti Aminah)
+  LND-003   | Madiun-Timur | 2026-11-11      | Dicuci        | Cuci Bedcover & Sprei King (Rizky Pratama)
+  LND-004   | Madiun-Timur | 2026-11-12      | Dicuci        | Cuci Kemeja Kerja & Jas (Dewi Lestari)
+  LND-005   | Madiun-Barat | 2026-11-13      | Diterima      | Cuci Pakaian Putih & Seragam (Andi Wijaya)
+  LND-006   | Madiun-Barat | 2026-11-14      | Diterima      | Paket Cuci Lipat Keluarga (Nadia Putri)
+  LND-007   | Madiun-Pusat | 2026-11-15      | Diterima      | Cuci Handuk & Tekstil Hotel (Hendra Kusuma)
+(7 rows)
+
+
+=== TAHAP 4A: PENGUJIAN OPERASI CRUD PADA COCKROACHDB v26.4.1 ===
+root@:26257/si_laundry_transaksi> INSERT INTO transaksi_pesanan (
+    id_pesanan_mysql, kode_nota, nama_pesanan, tanggal_pesanan, status_cucian, id_admin_mysql, kode_outlet
+) VALUES (
+    8, 'LND-008', 'Paket Cuci Express Outlet Timur (Rina Kartika)', '2026-12-01', 'Diterima', 2, 'Madiun-Timur'
+);
+INSERT 0 1
+
+root@:26257/si_laundry_transaksi> INSERT INTO transaksi_rincian (id_pesanan, berat_kg, jumlah_potong, durasi_jam, total_biaya)
+SELECT id_pesanan, 4.50, 15, 6, 45000.00
+FROM transaksi_pesanan
+WHERE kode_nota = 'LND-008';
+INSERT 0 1
+
+root@:26257/si_laundry_transaksi> INSERT INTO transaksi_bahan (id_pesanan, id_bahan_mysql, nama_bahan, takaran_ml)
+SELECT id_pesanan, 2, 'Deterjen Hipoalergenik Baby & Sensitive', 55.00
+FROM transaksi_pesanan
+WHERE kode_nota = 'LND-008';
+INSERT 0 1
+
+root@:26257/si_laundry_transaksi> SELECT
+    p.kode_nota,
+    p.nama_pesanan,
+    p.status_cucian,
+    p.kode_outlet,
+    r.berat_kg,
+    r.total_biaya,
+    b.nama_bahan,
+    b.takaran_ml
+FROM transaksi_pesanan AS p
+JOIN transaksi_rincian AS r ON r.id_pesanan = p.id_pesanan
+JOIN transaksi_bahan AS b ON b.id_pesanan = p.id_pesanan
+WHERE p.kode_nota = 'LND-008';
+  kode_nota |                  nama_pesanan                  | status_cucian | kode_outlet  | berat_kg | total_biaya |               nama_bahan                | takaran_ml
+------------+------------------------------------------------+---------------+--------------+----------+-------------+-----------------------------------------+-------------
+  LND-008   | Paket Cuci Express Outlet Timur (Rina Kartika) | Diterima      | Madiun-Timur |     4.50 |    45000.00 | Deterjen Hipoalergenik Baby & Sensitive |      55.00
+(1 row)
+
+root@:26257/si_laundry_transaksi> UPDATE transaksi_pesanan
+SET status_cucian = 'Dicuci'
+WHERE kode_nota = 'LND-008';
+UPDATE 1
+
+root@:26257/si_laundry_transaksi> UPDATE transaksi_rincian
+SET total_biaya = 52000.00
+WHERE id_pesanan = (SELECT id_pesanan FROM transaksi_pesanan WHERE kode_nota = 'LND-008');
+UPDATE 1
+
+root@:26257/si_laundry_transaksi> SELECT
+    p.kode_nota,
+    p.status_cucian,
+    r.total_biaya
+FROM transaksi_pesanan AS p
+JOIN transaksi_rincian AS r ON r.id_pesanan = p.id_pesanan
+WHERE p.kode_nota = 'LND-008';
+  kode_nota | status_cucian | total_biaya
+------------+---------------+--------------
+  LND-008   | Dicuci        |    52000.00
+(1 row)
+
+root@:26257/si_laundry_transaksi> DELETE FROM transaksi_pesanan
+WHERE kode_nota = 'LND-008';
+DELETE 1
+
+root@:26257/si_laundry_transaksi> SELECT 'transaksi_pesanan' AS tabel, COUNT(*) AS jumlah_baris FROM transaksi_pesanan
+UNION ALL
+SELECT 'transaksi_rincian', COUNT(*) FROM transaksi_rincian
+UNION ALL
+SELECT 'transaksi_bahan', COUNT(*) FROM transaksi_bahan;
+        tabel       | jumlah_baris
+--------------------+---------------
+  transaksi_pesanan |            7
+  transaksi_rincian |            7
+  transaksi_bahan   |           17
+(3 rows)
+
+
+=== TAHAP 4B: PENGUJIAN WORKLOAD NEWSQL (TRANSAKSI ACID & EXPLAIN ANALYZE) ===
+root@:26257/si_laundry_transaksi> SHOW transaction_isolation;
+  transaction_isolation
+-------------------------
+  serializable
+(1 row)
+
+root@:26257/si_laundry_transaksi> BEGIN;
+INSERT INTO transaksi_pesanan (
+    id_pesanan_mysql, kode_nota, nama_pesanan, tanggal_pesanan, status_cucian, id_admin_mysql, kode_outlet
+) VALUES (
+    9, 'LND-009', 'Cuci Selimut Tebal (Fajar Nugroho)', '2026-12-02', 'Diterima', 1, 'Madiun-Pusat'
+);
+INSERT INTO transaksi_rincian (id_pesanan, berat_kg, jumlah_potong, durasi_jam, total_biaya)
+SELECT id_pesanan, 6.00, 4, 24, 60000.00
+FROM transaksi_pesanan
+WHERE kode_nota = 'LND-009';
+INSERT INTO transaksi_bahan (id_pesanan, id_bahan_mysql, nama_bahan, takaran_ml)
+SELECT id_pesanan, 1, 'Deterjen Cair Ultra Clean', 80.00
+FROM transaksi_pesanan
+WHERE kode_nota = 'LND-009';
+COMMIT;
+BEGIN
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+COMMIT
+
+root@:26257/si_laundry_transaksi> SELECT
+    p.kode_nota,
+    p.kode_outlet,
+    p.status_cucian,
+    r.total_biaya,
+    b.nama_bahan,
+    b.takaran_ml
+FROM transaksi_pesanan AS p
+JOIN transaksi_rincian AS r ON r.id_pesanan = p.id_pesanan
+JOIN transaksi_bahan AS b ON b.id_pesanan = p.id_pesanan
+WHERE p.kode_nota = 'LND-009';
+  kode_nota | kode_outlet  | status_cucian | total_biaya |        nama_bahan         | takaran_ml
+------------+--------------+---------------+-------------+---------------------------+-------------
+  LND-009   | Madiun-Pusat | Diterima      |    60000.00 | Deterjen Cair Ultra Clean |      80.00
+(1 row)
+
+root@:26257/si_laundry_transaksi> BEGIN;
+UPDATE transaksi_pesanan
+SET status_cucian = 'Selesai'
+WHERE kode_nota = 'LND-009';
+UPDATE transaksi_rincian
+SET total_biaya = 999999.00
+WHERE id_pesanan = (SELECT id_pesanan FROM transaksi_pesanan WHERE kode_nota = 'LND-009');
+ROLLBACK;
+BEGIN
+UPDATE 1
+UPDATE 1
+ROLLBACK
+
+root@:26257/si_laundry_transaksi> SELECT
+    p.kode_nota,
+    p.status_cucian,
+    r.total_biaya
+FROM transaksi_pesanan AS p
+JOIN transaksi_rincian AS r ON r.id_pesanan = p.id_pesanan
+WHERE p.kode_nota = 'LND-009';
+  kode_nota | status_cucian | total_biaya
+------------+---------------+--------------
+  LND-009   | Diterima      |    60000.00
+(1 row)
+
+root@:26257/si_laundry_transaksi> DELETE FROM transaksi_pesanan
+WHERE kode_nota = 'LND-009';
+DELETE 1
+
+root@:26257/si_laundry_transaksi> SELECT
+    p.kode_outlet,
+    p.status_cucian,
+    COUNT(*) AS jumlah_pesanan,
+    SUM(r.total_biaya) AS total_omzet
+FROM transaksi_pesanan AS p
+JOIN transaksi_rincian AS r ON r.id_pesanan = p.id_pesanan
+GROUP BY p.kode_outlet, p.status_cucian
+ORDER BY p.kode_outlet, p.status_cucian;
+  kode_outlet  | status_cucian | jumlah_pesanan | total_omzet
+---------------+---------------+----------------+--------------
+  Madiun-Barat | Diterima      |              2 |   104500.00
+  Madiun-Pusat | Disetrika     |              1 |    32000.00
+  Madiun-Pusat | Diterima      |              1 |    80000.00
+  Madiun-Pusat | Siap Diambil  |              1 |    38500.00
+  Madiun-Timur | Dicuci        |              2 |   113000.00
+(5 rows)
+
+root@:26257/si_laundry_transaksi> EXPLAIN ANALYZE
+SELECT
+    kode_nota,
+    nama_pesanan,
+    tanggal_pesanan
+FROM transaksi_pesanan
+WHERE kode_outlet = 'Madiun-Timur'
+  AND status_cucian = 'Dicuci'
+  AND tanggal_pesanan >= '2026-11-10';
+                                     info
+-------------------------------------------------------------------------------
+  planning time: 1ms
+  execution time: 2ms
+  distribution: local
+  plan type: custom
+  rows decoded from KV: 2 (246 B, 1 gRPC calls)
+
+  • scan
+    sql nodes: n1
+    kv nodes: n1
+    KV time: 0µs
+    KV rows decoded: 2
+    actual row count: 2
+    missing stats
+    table: transaksi_pesanan@idx_transaksi_outlet_status
+    spans: [/'Madiun-Timur'/'Dicuci'/'2026-11-10' - /'Madiun-Timur'/'Dicuci']
+(15 rows)
+
+root@:26257/si_laundry_transaksi> SELECT
+    COUNT(*) AS total_pesanan,
+    SUM(r.total_biaya) AS total_omzet,
+    (SELECT SUM(takaran_ml) FROM transaksi_bahan) AS total_takaran_ml
+FROM transaksi_pesanan AS p
+JOIN transaksi_rincian AS r ON r.id_pesanan = p.id_pesanan;
+  total_pesanan | total_omzet | total_takaran_ml
+----------------+-------------+-------------------
+              7 |   368000.00 |           920.00
+(1 row)
+
+
+=== TAHAP 5: VALIDASI SILANG MYSQL 8.4.3 vs COCKROACHDB v26.4.1 ===
+crdb [si_laundry_transaksi]> SELECT 'transaksi_pesanan' AS tabel, COUNT(*) AS baris FROM transaksi_pesanan UNION ALL SELECT 'transaksi_rincian', COUNT(*) FROM transaksi_rincian UNION ALL SELECT 'transaksi_bahan', COUNT(*) FROM transaksi_bahan;
+        tabel       | baris
+--------------------+--------
+  transaksi_pesanan |     7
+  transaksi_rincian |     7
+  transaksi_bahan   |    17
+(3 rows)
+
+crdb [si_laundry_transaksi]> SELECT COUNT(*) AS total_pesanan, SUM(r.total_biaya) AS total_omzet, (SELECT SUM(takaran_ml) FROM transaksi_bahan) AS total_takaran_ml FROM transaksi_pesanan p JOIN transaksi_rincian r ON r.id_pesanan = p.id_pesanan;
+  total_pesanan | total_omzet | total_takaran_ml
+----------------+-------------+-------------------
+              7 |   368000.00 |           920.00
+(1 row)
+

@@ -1,0 +1,8 @@
+id_pesanan,id_pesanan_mysql,kode_nota,nama_pesanan,tanggal_pesanan,status_cucian,id_admin_mysql,kode_outlet
+83037158-40f7-564d-9c04-1510cac621e6,1,LND-001,Paket Cuci Komplit Reguler (Budi Santoso),2026-11-09,Siap Diambil,1,Madiun-Pusat
+1883bed9-e19b-5610-858a-683059a5ee2c,2,LND-002,Cuci Ekspres Pakaian Bayi (Siti Aminah),2026-11-10,Disetrika,1,Madiun-Pusat
+e7a237e9-085b-5478-ae02-3229a04bcf77,3,LND-003,Cuci Bedcover & Sprei King (Rizky Pratama),2026-11-11,Dicuci,2,Madiun-Timur
+11b29d8e-23cb-5ce6-854f-610337519982,4,LND-004,Cuci Kemeja Kerja & Jas (Dewi Lestari),2026-11-12,Dicuci,2,Madiun-Timur
+343a9aa4-1337-5aa8-b3f7-4c6994953f3e,5,LND-005,Cuci Pakaian Putih & Seragam (Andi Wijaya),2026-11-13,Diterima,3,Madiun-Barat
+0bea57c9-66a2-5baa-b4d9-e1b604c3f873,6,LND-006,Paket Cuci Lipat Keluarga (Nadia Putri),2026-11-14,Diterima,3,Madiun-Barat
+10d7213c-e60a-5e82-b0dd-e5bd4e1842be,7,LND-007,Cuci Handuk & Tekstil Hotel (Hendra Kusuma),2026-11-15,Diterima,1,Madiun-Pusat

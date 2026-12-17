@@ -1,0 +1,156 @@
+--------------
+SELECT
+    p.id_pesanan,
+    p.id_pelanggan,
+    p.tanggal_pesanan,
+    p.total_berat_kg,
+    p.total_biaya,
+    p.status_pesanan,
+    b.metode_pembayaran,
+    b.status_pembayaran
+FROM pesanan p
+JOIN pembayaran b
+    ON p.id_pesanan = b.id_pesanan
+WHERE p.status_pesanan = 'siap_diambil'
+--------------
+
++------------+--------------+---------------------+----------------+-------------+----------------+-------------------+-------------------+
+| id_pesanan | id_pelanggan | tanggal_pesanan     | total_berat_kg | total_biaya | status_pesanan | metode_pembayaran | status_pembayaran |
++------------+--------------+---------------------+----------------+-------------+----------------+-------------------+-------------------+
+|       1634 |        60460 | 2026-11-15 09:00:00 |           4.50 |    67500.00 | siap_diambil   | qris              | lunas             |
+|       5582 |         6538 | 2026-11-15 09:00:00 |           3.00 |    15000.00 | siap_diambil   | qris              | lunas             |
+|       9530 |        52615 | 2026-11-15 09:00:00 |           6.00 |    36000.00 | siap_diambil   | qris              | lunas             |
+|        318 |        11768 | 2026-11-15 13:00:00 |           6.50 |    60000.00 | siap_diambil   | tunai             | lunas             |
+|       4266 |        57845 | 2026-11-15 13:00:00 |           5.00 |    52000.00 | siap_diambil   | tunai             | lunas             |
+|       8214 |         3923 | 2026-11-15 13:00:00 |           8.00 |    99000.00 | siap_diambil   | tunai             | lunas             |
+|       2950 |         9153 | 2026-11-15 17:00:00 |           5.50 |    33000.00 | siap_diambil   | transfer_bank     | lunas             |
+|       6898 |        55230 | 2026-11-15 17:00:00 |           4.00 |    48000.00 | siap_diambil   | transfer_bank     | lunas             |
+|       3938 |        45709 | 2026-11-16 09:00:00 |           4.50 |    54000.00 | siap_diambil   | qris              | lunas             |
+|       7886 |        91786 | 2026-11-16 09:00:00 |           3.00 |    24000.00 | siap_diambil   | qris              | lunas             |
+|       2622 |        97016 | 2026-11-16 13:00:00 |           6.50 |    62500.00 | siap_diambil   | tunai             | lunas             |
+|       6570 |        43094 | 2026-11-16 13:00:00 |           5.00 |    27000.00 | siap_diambil   | tunai             | lunas             |
+|       1306 |        48324 | 2026-11-16 17:00:00 |           2.50 |    20000.00 | siap_diambil   | transfer_bank     | lunas             |
+|       5254 |        94401 | 2026-11-16 17:00:00 |           5.50 |    82500.00 | siap_diambil   | transfer_bank     | lunas             |
+|       9202 |        40479 | 2026-11-16 17:00:00 |           4.00 |    20000.00 | siap_diambil   | transfer_bank     | lunas             |
+|       2294 |        84880 | 2026-11-17 09:00:00 |           6.00 |    90000.00 | siap_diambil   | qris              | lunas             |
+|       6242 |        30958 | 2026-11-17 09:00:00 |           4.50 |    22500.00 | siap_diambil   | qris              | lunas             |
+|        978 |        36188 | 2026-11-17 13:00:00 |           8.00 |    78000.00 | siap_diambil   | tunai             | lunas             |
+|       4926 |        82265 | 2026-11-17 13:00:00 |           6.50 |    64000.00 | siap_diambil   | tunai             | lunas             |
+|       8874 |        28343 | 2026-11-17 13:00:00 |           5.00 |    54000.00 | siap_diambil   | tunai             | lunas             |
+|       3610 |        33573 | 2026-11-17 17:00:00 |           2.50 |    15000.00 | siap_diambil   | transfer_bank     | lunas             |
+|       7558 |        79650 | 2026-11-17 17:00:00 |           5.50 |    66000.00 | siap_diambil   | transfer_bank     | lunas             |
+|        650 |        24052 | 2026-11-18 09:00:00 |           3.00 |    18000.00 | siap_diambil   | qris              | lunas             |
+|       4598 |        70129 | 2026-11-18 09:00:00 |           6.00 |    72000.00 | siap_diambil   | qris              | lunas             |
+|       8546 |        16207 | 2026-11-18 09:00:00 |           4.50 |    36000.00 | siap_diambil   | qris              | lunas             |
+|       3282 |        21437 | 2026-11-18 13:00:00 |           8.00 |    70000.00 | siap_diambil   | tunai             | lunas             |
+|       7230 |        67514 | 2026-11-18 13:00:00 |           6.50 |    36000.00 | siap_diambil   | tunai             | lunas             |
+|       1966 |        72744 | 2026-11-18 17:00:00 |           4.00 |    32000.00 | siap_diambil   | transfer_bank     | lunas             |
+|       5914 |        18822 | 2026-11-18 17:00:00 |           2.50 |    37500.00 | siap_diambil   | transfer_bank     | lunas             |
+|       9862 |        64899 | 2026-11-18 17:00:00 |           5.50 |    27500.00 | siap_diambil   | transfer_bank     | lunas             |
+|       2954 |         9301 | 2026-11-19 09:00:00 |           3.00 |    45000.00 | siap_diambil   | qris              | lunas             |
+|       6902 |        55378 | 2026-11-19 09:00:00 |           6.00 |    30000.00 | siap_diambil   | qris              | lunas             |
+|       1638 |        60608 | 2026-11-19 13:00:00 |           5.00 |    42000.00 | siap_diambil   | tunai             | lunas             |
+|       5586 |         6686 | 2026-11-19 13:00:00 |           8.00 |    76000.00 | siap_diambil   | tunai             | lunas             |
+|       9534 |        52763 | 2026-11-19 13:00:00 |           6.50 |    76500.00 | siap_diambil   | tunai             | lunas             |
+|        322 |        11916 | 2026-11-19 17:00:00 |           5.50 |    27500.00 | siap_diambil   | transfer_bank     | lunas             |
+|       4270 |        57993 | 2026-11-19 17:00:00 |           4.00 |    24000.00 | siap_diambil   | transfer_bank     | lunas             |
+|       8218 |         4071 | 2026-11-19 17:00:00 |           2.50 |    30000.00 | siap_diambil   | transfer_bank     | lunas             |
+|       1310 |        48472 | 2026-11-20 09:00:00 |           4.50 |    27000.00 | siap_diambil   | qris              | lunas             |
+|       5258 |        94549 | 2026-11-20 09:00:00 |           3.00 |    36000.00 | siap_diambil   | qris              | lunas             |
+|       9206 |        40627 | 2026-11-20 09:00:00 |           6.00 |    48000.00 | siap_diambil   | qris              | lunas             |
+|       3942 |        45857 | 2026-11-20 13:00:00 |           5.00 |    55000.00 | siap_diambil   | tunai             | lunas             |
+|       7890 |        91934 | 2026-11-20 13:00:00 |           8.00 |    45000.00 | siap_diambil   | tunai             | lunas             |
+|       2626 |        97164 | 2026-11-20 17:00:00 |           5.50 |    44000.00 | siap_diambil   | transfer_bank     | lunas             |
+|       6574 |        43242 | 2026-11-20 17:00:00 |           4.00 |    60000.00 | siap_diambil   | transfer_bank     | lunas             |
+|       3614 |        33721 | 2026-11-21 09:00:00 |           4.50 |    67500.00 | siap_diambil   | qris              | lunas             |
+|       7562 |        79798 | 2026-11-21 09:00:00 |           3.00 |    15000.00 | siap_diambil   | qris              | lunas             |
+|       2298 |        85028 | 2026-11-21 13:00:00 |           6.50 |    60000.00 | siap_diambil   | tunai             | lunas             |
+|       6246 |        31106 | 2026-11-21 13:00:00 |           5.00 |    52000.00 | siap_diambil   | tunai             | lunas             |
+|        982 |        36336 | 2026-11-21 17:00:00 |           2.50 |    12500.00 | siap_diambil   | transfer_bank     | lunas             |
+|       4930 |        82413 | 2026-11-21 17:00:00 |           5.50 |    33000.00 | siap_diambil   | transfer_bank     | lunas             |
+|       8878 |        28491 | 2026-11-21 17:00:00 |           4.00 |    48000.00 | siap_diambil   | transfer_bank     | lunas             |
+|       1970 |        72892 | 2026-11-22 09:00:00 |           6.00 |    36000.00 | siap_diambil   | qris              | lunas             |
+|       5918 |        18970 | 2026-11-22 09:00:00 |           4.50 |    54000.00 | siap_diambil   | qris              | lunas             |
+|       9866 |        65047 | 2026-11-22 09:00:00 |           3.00 |    24000.00 | siap_diambil   | qris              | lunas             |
+|        654 |        24200 | 2026-11-22 13:00:00 |           8.00 |    99000.00 | siap_diambil   | tunai             | lunas             |
+|       4602 |        70277 | 2026-11-22 13:00:00 |           6.50 |    62500.00 | siap_diambil   | tunai             | lunas             |
+|       8550 |        16355 | 2026-11-22 13:00:00 |           5.00 |    27000.00 | siap_diambil   | tunai             | lunas             |
+|       3286 |        21585 | 2026-11-22 17:00:00 |           2.50 |    20000.00 | siap_diambil   | transfer_bank     | lunas             |
+|       7234 |        67662 | 2026-11-22 17:00:00 |           5.50 |    82500.00 | siap_diambil   | transfer_bank     | lunas             |
+|        326 |        12064 | 2026-11-23 09:00:00 |           3.00 |    24000.00 | siap_diambil   | qris              | lunas             |
+|       4274 |        58141 | 2026-11-23 09:00:00 |           6.00 |    90000.00 | siap_diambil   | qris              | lunas             |
+|       8222 |         4219 | 2026-11-23 09:00:00 |           4.50 |    22500.00 | siap_diambil   | qris              | lunas             |
+|       2958 |         9449 | 2026-11-23 13:00:00 |           8.00 |    78000.00 | siap_diambil   | tunai             | lunas             |
+|       6906 |        55526 | 2026-11-23 13:00:00 |           6.50 |    64000.00 | siap_diambil   | tunai             | lunas             |
+|       1642 |        60756 | 2026-11-23 17:00:00 |           4.00 |    20000.00 | siap_diambil   | transfer_bank     | lunas             |
+|       5590 |         6834 | 2026-11-23 17:00:00 |           2.50 |    15000.00 | siap_diambil   | transfer_bank     | lunas             |
+|       9538 |        52911 | 2026-11-23 17:00:00 |           5.50 |    66000.00 | siap_diambil   | transfer_bank     | lunas             |
+|       2630 |        97312 | 2026-11-24 09:00:00 |           3.00 |    18000.00 | siap_diambil   | qris              | lunas             |
+|       6578 |        43390 | 2026-11-24 09:00:00 |           6.00 |    72000.00 | siap_diambil   | qris              | lunas             |
+|       1314 |        48620 | 2026-11-24 13:00:00 |           5.00 |    54000.00 | siap_diambil   | tunai             | lunas             |
+|       5262 |        94697 | 2026-11-24 13:00:00 |           8.00 |    70000.00 | siap_diambil   | tunai             | lunas             |
+|       9210 |        40775 | 2026-11-24 13:00:00 |           6.50 |    36000.00 | siap_diambil   | tunai             | lunas             |
+|       3946 |        46005 | 2026-11-24 17:00:00 |           4.00 |    32000.00 | siap_diambil   | transfer_bank     | lunas             |
+|       7894 |        92082 | 2026-11-24 17:00:00 |           2.50 |    37500.00 | siap_diambil   | transfer_bank     | lunas             |
+|        986 |        36484 | 2026-11-25 09:00:00 |           4.50 |    36000.00 | siap_diambil   | qris              | lunas             |
+|       4934 |        82561 | 2026-11-25 09:00:00 |           3.00 |    45000.00 | siap_diambil   | qris              | lunas             |
+|       8882 |        28639 | 2026-11-25 09:00:00 |           6.00 |    30000.00 | siap_diambil   | qris              | lunas             |
+|       3618 |        33869 | 2026-11-25 13:00:00 |           5.00 |    42000.00 | siap_diambil   | tunai             | lunas             |
+|       7566 |        79946 | 2026-11-25 13:00:00 |           8.00 |    76000.00 | siap_diambil   | tunai             | lunas             |
+|       2302 |        85176 | 2026-11-25 17:00:00 |           5.50 |    27500.00 | siap_diambil   | transfer_bank     | lunas             |
+|       6250 |        31254 | 2026-11-25 17:00:00 |           4.00 |    24000.00 | siap_diambil   | transfer_bank     | lunas             |
++------------+--------------+---------------------+----------------+-------------+----------------+-------------------+-------------------+
+82 rows in set (0.00 sec)
+
+--------------
+EXPLAIN
+SELECT
+    p.id_pesanan,
+    p.id_pelanggan,
+    p.tanggal_pesanan,
+    p.total_berat_kg,
+    p.total_biaya,
+    p.status_pesanan,
+    b.metode_pembayaran,
+    b.status_pembayaran
+FROM pesanan p
+JOIN pembayaran b
+    ON p.id_pesanan = b.id_pesanan
+WHERE p.status_pesanan = 'siap_diambil'
+--------------
+
++----+-------------+-------+------------+------+------------------------------------+----------------------------+---------+-------------------------+------+----------+-------+
+| id | select_type | table | partitions | type | possible_keys                      | key                        | key_len | ref                     | rows | filtered | Extra |
++----+-------------+-------+------------+------+------------------------------------+----------------------------+---------+-------------------------+------+----------+-------+
+|  1 | SIMPLE      | p     | NULL       | ref  | PRIMARY,idx_pesanan_status_tanggal | idx_pesanan_status_tanggal | 1       | const                   |   82 |   100.00 | NULL  |
+|  1 | SIMPLE      | b     | NULL       | ref  | id_pesanan                         | id_pesanan                 | 4       | db_laundry.p.id_pesanan |    1 |   100.00 | NULL  |
++----+-------------+-------+------------+------+------------------------------------+----------------------------+---------+-------------------------+------+----------+-------+
+2 rows in set, 1 warning (0.00 sec)
+
+--------------
+EXPLAIN ANALYZE
+SELECT
+    p.id_pesanan,
+    p.id_pelanggan,
+    p.tanggal_pesanan,
+    p.total_berat_kg,
+    p.total_biaya,
+    p.status_pesanan,
+    b.metode_pembayaran,
+    b.status_pembayaran
+FROM pesanan p
+JOIN pembayaran b
+    ON p.id_pesanan = b.id_pesanan
+WHERE p.status_pesanan = 'siap_diambil'
+--------------
+
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| EXPLAIN                                                                                                                                                                                                                                                                                                                                                                                       |
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| -> Nested loop inner join  (cost=57.4 rows=82) (actual time=0.105..0.295 rows=82 loops=1)
+    -> Index lookup on p using idx_pesanan_status_tanggal (status_pesanan='siap_diambil')  (cost=28.7 rows=82) (actual time=0.0989..0.105 rows=82 loops=1)
+    -> Index lookup on b using id_pesanan (id_pesanan=p.id_pesanan)  (cost=0.251 rows=1) (actual time=0.00195..0.00222 rows=1 loops=82)
+ |
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+1 row in set (0.00 sec)
+

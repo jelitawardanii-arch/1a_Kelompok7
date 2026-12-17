@@ -1,0 +1,61 @@
+--------------
+CREATE INDEX idx_pembayaran_covering
+    ON pembayaran (id_pesanan, metode_pembayaran, status_pembayaran)
+--------------
+
+Query OK, 0 rows affected (0.04 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+--------------
+CREATE INDEX idx_pesanan_status_biaya
+    ON pesanan (status_pesanan, tanggal_pesanan, total_biaya)
+--------------
+
+Query OK, 0 rows affected (0.03 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+--------------
+ANALYZE TABLE pesanan, pembayaran
+--------------
+
++-----------------------+---------+----------+----------+
+| Table                 | Op      | Msg_type | Msg_text |
++-----------------------+---------+----------+----------+
+| db_laundry.pesanan    | analyze | status   | OK       |
+| db_laundry.pembayaran | analyze | status   | OK       |
++-----------------------+---------+----------+----------+
+2 rows in set (0.01 sec)
+
+--------------
+SHOW INDEX FROM pesanan
+--------------
+
++---------+------------+----------------------------+--------------+-----------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+------------+
+| Table   | Non_unique | Key_name                   | Seq_in_index | Column_name     | Collation | Cardinality | Sub_part | Packed | Null | Index_type | Comment | Index_comment | Visible | Expression |
++---------+------------+----------------------------+--------------+-----------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+------------+
+| pesanan |          0 | PRIMARY                    |            1 | id_pesanan      | A         |       10110 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
+| pesanan |          1 | id_pelanggan               |            1 | id_pelanggan    | A         |       10002 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
+| pesanan |          1 | idx_pesanan_tanggal        |            1 | tanggal_pesanan | A         |        3951 |     NULL |   NULL | YES  | BTREE      |         |               | YES     | NULL       |
+| pesanan |          1 | idx_pesanan_status_tanggal |            1 | status_pesanan  | A         |           6 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
+| pesanan |          1 | idx_pesanan_status_tanggal |            2 | tanggal_pesanan | A         |        4434 |     NULL |   NULL | YES  | BTREE      |         |               | YES     | NULL       |
+| pesanan |          1 | idx_pesanan_status_biaya   |            1 | status_pesanan  | A         |           6 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
+| pesanan |          1 | idx_pesanan_status_biaya   |            2 | tanggal_pesanan | A         |        4434 |     NULL |   NULL | YES  | BTREE      |         |               | YES     | NULL       |
+| pesanan |          1 | idx_pesanan_status_biaya   |            3 | total_biaya     | A         |        9900 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
++---------+------------+----------------------------+--------------+-----------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+------------+
+8 rows in set (0.00 sec)
+
+--------------
+SHOW INDEX FROM pembayaran
+--------------
+
++------------+------------+-------------------------+--------------+-------------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+------------+
+| Table      | Non_unique | Key_name                | Seq_in_index | Column_name       | Collation | Cardinality | Sub_part | Packed | Null | Index_type | Comment | Index_comment | Visible | Expression |
++------------+------------+-------------------------+--------------+-------------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+------------+
+| pembayaran |          0 | PRIMARY                 |            1 | id_pembayaran     | A         |        9440 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
+| pembayaran |          1 | id_pesanan              |            1 | id_pesanan        | A         |        9440 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
+| pembayaran |          1 | idx_pembayaran_covering |            1 | id_pesanan        | A         |        9440 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
+| pembayaran |          1 | idx_pembayaran_covering |            2 | metode_pembayaran | A         |        9440 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
+| pembayaran |          1 | idx_pembayaran_covering |            3 | status_pembayaran | A         |        9440 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
++------------+------------+-------------------------+--------------+-------------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+------------+
+5 rows in set (0.00 sec)
+

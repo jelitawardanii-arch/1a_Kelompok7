@@ -1,0 +1,12 @@
+Pengukuran waktu aktual dengan EXPLAIN ANALYZE (MySQL 8.4.3)
+Data: 10.003 pesanan, 9.520 pembayaran, 82 pesanan siap_diambil
+Setiap variasi dijalankan 15 kali. Waktu dalam milidetik.
+
+No   Variasi                                          Median   Min      Max      Indeks dipakai (Extra)
+1    Query awal 8 kolom, indeks awal                  0.33     0.318    0.518    p=idx_pesanan_status_tanggal(NULL) b=id_pesanan(NULL) 
+2    Query 5 kolom, indeks awal                       0.331    0.313    0.626    p=idx_pesanan_status_tanggal(NULL) b=id_pesanan(NULL) 
+3    5 kolom + idx_pembayaran_covering                0.325    0.313    0.54     p=idx_pesanan_status_tanggal(NULL) b=id_pesanan(NULL) 
+4    5 kolom + FORCE INDEX idx_pembayaran_covering    0.242    0.232    0.257    p=idx_pesanan_status_tanggal(NULL) b=idx_pembayaran_covering(Using index) 
+5    5 kolom + kedua covering index                   0.242    0.226    0.263    p=idx_pesanan_status_biaya(Using index) b=id_pesanan(NULL) 
+6    5 kolom + kedua covering index + FORCE INDEX     0.155    0.149    0.273    p=idx_pesanan_status_biaya(Using index) b=idx_pembayaran_covering(Using index) 
+7    Query awal 8 kolom + kedua covering index        0.327    0.314    0.508    p=idx_pesanan_status_tanggal(NULL) b=id_pesanan(NULL) 

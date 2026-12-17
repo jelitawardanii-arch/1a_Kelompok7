@@ -1,0 +1,4 @@
+id_pesanan,id_pelanggan,tanggal_pesanan,tanggal_diambil,total_berat_kg,total_biaya,status_pesanan,estimasi_selesai
+10001,100001,2026-12-01 08:30:00,,5.00,34000.00,selesai,2026-12-02 17:00:00
+10002,100002,2026-12-02 10:15:00,,3.00,36000.00,diproses,2026-12-02 16:15:00
+10003,100001,2026-12-02 14:00:00,,2.00,30000.00,baru,2026-12-04 14:00:00

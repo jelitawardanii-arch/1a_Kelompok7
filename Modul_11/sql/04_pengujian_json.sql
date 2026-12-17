@@ -1,121 +1,119 @@
-USE praktikum_modul11;
+USE db_laundry;
 
 SELECT
-    nama_layanan,
-    JSON_EXTRACT(spesifikasi, '$.durasi_jam') AS durasi_jam
-FROM layanan;
+    l.nama_layanan,
+    JSON_EXTRACT(s.spesifikasi, '$.durasi_jam') AS durasi_jam,
+    JSON_EXTRACT(s.spesifikasi, '$.proses[0]') AS proses_pertama
+FROM layanan l
+JOIN layanan_spesifikasi s ON s.id_layanan = l.id_layanan;
 
 SELECT
-    nama_layanan,
-    JSON_UNQUOTE(JSON_EXTRACT(spesifikasi, '$.bahan.deterjen')) AS deterjen
-FROM layanan;
+    l.nama_layanan,
+    JSON_UNQUOTE(JSON_EXTRACT(s.spesifikasi, '$.deterjen')) AS deterjen,
+    s.spesifikasi->>'$.jenis_setrika' AS jenis_setrika,
+    s.spesifikasi->>'$.syarat' AS syarat
+FROM layanan l
+JOIN layanan_spesifikasi s ON s.id_layanan = l.id_layanan;
 
-SELECT
-    nama_layanan,
-    spesifikasi->>'$.jenis_item' AS jenis_item,
-    spesifikasi->>'$.material' AS material
-FROM layanan;
-
-UPDATE layanan
+UPDATE layanan_spesifikasi
 SET spesifikasi = JSON_SET(spesifikasi, '$.durasi_jam', 4)
-WHERE nama_layanan = 'Cuci Ekspres Baby & Sensitive';
+WHERE id_layanan = 4;
 
-SELECT
-    nama_layanan,
-    JSON_EXTRACT(spesifikasi, '$.durasi_jam') AS durasi_jam
-FROM layanan
-WHERE nama_layanan = 'Cuci Ekspres Baby & Sensitive';
+SELECT id_layanan, spesifikasi->>'$.durasi_jam' AS durasi_jam
+FROM layanan_spesifikasi
+WHERE id_layanan = 4;
 
-UPDATE layanan
+UPDATE layanan_spesifikasi
 SET spesifikasi = JSON_SET(spesifikasi, '$.antar_jemput', true)
-WHERE nama_layanan = 'Cuci Komplit Reguler';
+WHERE id_layanan = 1;
 
-SELECT
-    nama_layanan,
-    spesifikasi
-FROM layanan
-WHERE nama_layanan = 'Cuci Komplit Reguler';
+SELECT id_layanan, spesifikasi
+FROM layanan_spesifikasi
+WHERE id_layanan = 1;
 
-UPDATE layanan
+UPDATE layanan_spesifikasi
 SET spesifikasi = JSON_REMOVE(spesifikasi, '$.antar_jemput')
-WHERE nama_layanan = 'Cuci Komplit Reguler';
+WHERE id_layanan = 1;
+
+SELECT id_layanan, jenis_layanan, spesifikasi
+FROM layanan_spesifikasi;
 
 SELECT
-    nama_layanan,
-    spesifikasi
-FROM layanan;
+    l.nama_layanan,
+    l.harga_per_kg,
+    s.spesifikasi->>'$.durasi_jam' AS durasi_jam
+FROM layanan l
+JOIN layanan_spesifikasi s ON s.id_layanan = l.id_layanan
+WHERE CAST(JSON_EXTRACT(s.spesifikasi, '$.durasi_jam') AS UNSIGNED) <= 24;
 
-SELECT
-    nama_layanan,
-    harga,
-    spesifikasi->>'$.durasi_jam' AS durasi_jam
-FROM layanan
-WHERE CAST(JSON_EXTRACT(spesifikasi, '$.durasi_jam') AS UNSIGNED) <= 24;
+SELECT l.nama_layanan, l.harga_per_kg
+FROM layanan l
+JOIN layanan_spesifikasi s ON s.id_layanan = l.id_layanan
+WHERE JSON_CONTAINS(s.spesifikasi->'$.proses', '"Setrika"');
 
-SELECT
-    nama_layanan,
-    harga
-FROM layanan
-WHERE JSON_CONTAINS(spesifikasi->'$.proses', '"Setrika"');
+SELECT l.nama_layanan, s.spesifikasi->'$.jenis_item' AS jenis_item
+FROM layanan l
+JOIN layanan_spesifikasi s ON s.id_layanan = l.id_layanan
+WHERE JSON_CONTAINS(s.spesifikasi->'$.jenis_item', '"Selimut"');
 
-SELECT
-    nama_layanan,
-    harga
-FROM layanan
-WHERE JSON_UNQUOTE(JSON_EXTRACT(spesifikasi, '$.bahan_kain')) = 'Wol';
-
-SELECT
-    nama_layanan,
-    harga
-FROM layanan
-WHERE JSON_CONTAINS(spesifikasi->'$.bahan_sensitif', '"Pewangi Sintetis (Fragrance Mix)"') = 0
-   OR JSON_EXTRACT(spesifikasi, '$.bahan_sensitif') IS NULL;
+SELECT l.nama_layanan, l.harga_per_kg
+FROM layanan l
+JOIN layanan_spesifikasi s ON s.id_layanan = l.id_layanan
+WHERE s.spesifikasi->'$.prioritas' = CAST('true' AS JSON);
 
 SELECT JSON_OBJECT(
-    'nama', 'Siti Aminah',
-    'email', 'siti.aminah@email.com',
-    'alergi', JSON_ARRAY('SLS', 'Pewangi Sintetis')
-) AS data_pelanggan;
+    'id_pesanan', id_pesanan,
+    'status', status_pesanan,
+    'total_biaya', total_biaya
+) AS pesanan_json
+FROM pesanan;
 
-SELECT JSON_ARRAY('MySQL', 'PostgreSQL', 'MongoDB') AS daftar_dbms;
+SELECT JSON_ARRAY('MySQL', 'CockroachDB', 'MongoDB') AS daftar_dbms;
 
-SELECT JSON_VALID('{"nama":"Budi","umur":21}') AS json_valid;
+SELECT JSON_VALID('{"jenis_layanan":"Kiloan","durasi_jam":48}') AS json_valid;
 
-SELECT JSON_VALID('{nama:Budi}') AS json_tidak_valid;
-
-SELECT
-    nama_layanan,
-    JSON_LENGTH(spesifikasi) AS jumlah_atribut
-FROM layanan;
+SELECT JSON_VALID('{jenis_layanan:Kiloan}') AS json_tidak_valid;
 
 SELECT
-    id_layanan,
-    nama_layanan,
-    harga,
-    spesifikasi
-FROM layanan_objek
-WHERE jenis_layanan = 'Kiloan';
-
-SELECT
-    id_layanan,
-    nama_layanan,
-    harga,
-    spesifikasi
-FROM layanan_objek
-WHERE jenis_layanan = 'DryClean';
-
-SELECT
-    l.id_layanan,
     l.nama_layanan,
-    k.nama_kategori,
-    l.harga,
-    JSON_EXTRACT(l.spesifikasi, '$.durasi_jam') AS durasi_jam
+    JSON_LENGTH(s.spesifikasi) AS jumlah_atribut,
+    JSON_KEYS(s.spesifikasi) AS daftar_atribut
 FROM layanan l
-JOIN kategori_layanan k
-    ON l.id_kategori = k.id_kategori;
+JOIN layanan_spesifikasi s ON s.id_layanan = l.id_layanan;
+
+SELECT l.id_layanan, l.nama_layanan, l.harga_per_kg, s.spesifikasi
+FROM layanan l
+JOIN layanan_spesifikasi s ON s.id_layanan = l.id_layanan
+WHERE s.jenis_layanan = 'Kiloan';
+
+SELECT l.id_layanan, l.nama_layanan, l.harga_per_kg, s.spesifikasi
+FROM layanan l
+JOIN layanan_spesifikasi s ON s.id_layanan = l.id_layanan
+WHERE s.jenis_layanan = 'BarangBesar';
+
+SELECT
+    d.id_pesanan,
+    l.nama_layanan,
+    s.jenis_layanan,
+    d.berat_kg,
+    l.harga_per_kg,
+    d.berat_kg * l.harga_per_kg AS hitung_subtotal,
+    d.subtotal,
+    s.spesifikasi->>'$.durasi_jam' AS durasi_jam,
+    p.status_pesanan
+FROM detail_pesanan d
+JOIN pesanan p ON p.id_pesanan = d.id_pesanan
+JOIN layanan l ON l.id_layanan = d.id_layanan
+JOIN layanan_spesifikasi s ON s.id_layanan = l.id_layanan
+ORDER BY d.id_detail;
 
 START TRANSACTION;
-UPDATE layanan SET harga = harga * 2 WHERE id_kategori = 1;
-SELECT nama_layanan, harga FROM layanan WHERE id_kategori = 1;
+UPDATE layanan
+SET harga_per_kg = harga_per_kg + 2000
+WHERE id_layanan IN (SELECT id_layanan FROM layanan_spesifikasi WHERE jenis_layanan = 'Kiloan');
+DELETE FROM layanan_spesifikasi WHERE jenis_layanan = 'Setrika';
+SELECT id_layanan, nama_layanan, harga_per_kg FROM layanan WHERE id_layanan IN (1, 2, 3);
+SELECT COUNT(*) AS jumlah_spesifikasi FROM layanan_spesifikasi;
 ROLLBACK;
-SELECT nama_layanan, harga FROM layanan WHERE id_kategori = 1;
+SELECT id_layanan, nama_layanan, harga_per_kg FROM layanan WHERE id_layanan IN (1, 2, 3);
+SELECT COUNT(*) AS jumlah_spesifikasi FROM layanan_spesifikasi;

@@ -8,13 +8,12 @@ SHOW VARIABLES LIKE 'autocommit';
 SHOW VARIABLES LIKE 'transaction_isolation';
 
 SELECT
-    JSON_VALID('{"nama":"Budi"}') AS json_valid,
-    JSON_EXTRACT('{"nama":"Budi"}', '$.nama') AS nama;
+    JSON_VALID('{"layanan":"Cuci Setrika"}') AS json_valid,
+    JSON_EXTRACT('{"layanan":"Cuci Setrika"}', '$.layanan') AS layanan;
 
 SELECT NOW();
 
-DROP DATABASE IF EXISTS praktikum_modul11;
-CREATE DATABASE praktikum_modul11 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE praktikum_modul11;
+CREATE DATABASE db_laundry DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+USE db_laundry;
 
-SELECT DATABASE();
+SELECT DATABASE(), @@character_set_database, @@collation_database;
